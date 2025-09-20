@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportsLinked — Resume</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:0;background:#f2f2f2;}
+header, footer{background:#034078;color:white;padding:10px 20px;}
+header nav a{color:white;margin-right:15px;text-decoration:none;}
+main{max-width:900px;margin:auto;padding:20px;}
+.card{background:white;padding:20px;margin-bottom:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+.skills ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;}
+.skills li{background:#eaf7ff;color:#034078;padding:4px 10px;border-radius:6px;}
+.edit-btns{margin-top:10px;}
+label{display:block;margin-top:10px;}
+button, select, textarea,input{margin-top:5px;width:100%;padding:6px;border-radius:4px;border:1px solid #ccc;}
+#shareLink{word-break:break-all;margin-top:10px;color:#034078;}
+.comment-section ul{list-style:none;padding-left:0;}
+.comment-section li{border-bottom:1px solid #ddd;padding:5px 0;}
+</style>
+</head>
+<body>
+<header>
+  <h1>SportsLinked</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="resume.html">Resume</a>
+    <a href="profile.html">Profile</a>
+  </nav>
+</header>
+
+<main>
+  <!-- Resume Editing Card -->
+  <div class="card" id="editResumeCard">
+    <h2>Edit My Resume</h2>
+
+    <label>About Me:</label>
+    <textarea id="aboutMe" rows="3"></textarea>
+
+    <label>Sport:</label>
+    <select id="sportSelect">
+      <option value="Soccer">Soccer</option>
+      <option value="Basketball">Basketball</option>
+      <option value="Tennis">Tennis</option>
+      <option value="Cricket">Cricket</option>
+      <option value="Hockey">Hockey</option>
+    </select>
+
+    <label>Position:</label>
+    <select id="positionSelect">
+      <option value="Forward">Forward</option>
+      <option value="Midfielder">Midfielder</option>
+      <option value="Defender">Defender</option>
+      <option value="Goalkeeper">Goalkeeper</option>
+      <option value="Coach">Coach</option>
+    </select>
+
+    <div class="skills">
+      <label>Skills:</label>
+      <ul id="skillsList"></ul>
+      <button onclick="addSkill()">Add Skill</button>
+    </div>
+
+    <label>Achievements:</label>
+    <textarea id="achievements" rows="3"></textarea>
+
+    <div class="edit-btns">
+      <label><input type="checkbox" id="publicToggle"> Make Resume Public</label>
+      <button onclick="saveResume()">Save Resume</button>
+      <div id="shareLink"></div>
+      <button onclick="downloadPDF()">Download PDF</button>
+    </div>
+  </div>
+
+  <!-- Public Resume View -->
+  <div class="card" id="publicResumeView" style="display:none;">
+    <h2>Public Resume</h2>
+    <div id="publicContent"></div>
+
+    <div class="interaction card">
+      <button onclick="likeResume()">👍 <span id="resumeLikes">0</span></button>
+      <button onclick="shareResume()">Share</button>
+
+      <div class="comment-section">
+        <input id="resumeCommentInput" placeholder="Add a comment">
+        <button onclick="addResumeComment()">Comment</button>
+        <ul id="resumeCommentList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trending Skills -->
+  <div class="card" id="trendingSkillsCard">
+    <h2>Trending Skills</h2>
+    <div id="trendingSkills">Loading...</div>
+  </div>
+</main>
+
+<footer>
+  <p>&copy; 2025 SportsLinked. All rights reserved.</p>
+</footer>
+
+<script>
+// URL params
+const urlParams = new URLSearchParams(window.location.search);
+const publicId = urlParams.get("publicId");
+
+const skillsListEl = document.getElementById("skillsList");
+const publicContent = document.getElementById("publicContent");
+const publicResumeView = document.getElementById("publicResumeView");
+const editResumeCard = document.getElementById("editResumeCard");
+const shareLinkEl = document.getElementById("shareLink");
+
+// Load resume
+function loadResume(){
+  const resume = JSON.parse(localStorage.getItem("userResume")||"{}");
+
+  if(publicId){
+    const publicResume = JSON.parse(localStorage.getItem(`publicResume-${publicId}`)||"{}");
+    editResumeCard.style.display="none";
+    publicResumeView.style.display="block";
+    if(publicResume && publicResume.isPublic){
+      publicContent.innerHTML = `
+        <p><strong>About Me:</strong> ${publicResume.about||""}</p>
+        <p><strong>Sport:</strong> ${publicResume.sport||""}</p>
+        <p><strong>Position:</strong> ${publicResume.position||""}</p>
+        <p><strong>Skills:</strong> ${(publicResume.skills||[]).join(", ")}</p>
+        <p><strong>Achievements:</strong> ${publicResume.achievements||""}</p>
+      `;
+      loadResumeInteraction(publicId);
+    } else {
+      publicContent.innerHTML="<p>This resume is private.</p>";
+    }
+    return;
+  }
+
+  // Edit mode
+  document.getElementById("aboutMe").value = resume.about||"";
+  document.getElementById("achievements").value = resume.achievements||"";
+  document.getElementById("sportSelect").value = resume.sport||"Soccer";
+  document.getElementById("positionSelect").value = resume.position||"Midfielder";
+  document.getElementById("publicToggle").checked = resume.isPublic||false;
+
+  skillsListEl.innerHTML="";
+  (resume.skills||[]).forEach(s=>{
+    const li=document.createElement("li"); li.textContent=s; skillsListEl.appendChild(li);
+  });
+
+  if(resume.isPublic && resume.id){
+    shareLinkEl.style.display="block";
+    shareLinkEl.innerHTML=`Shareable Link: ${window.location.origin + window.location.pathname}?publicId=${resume.id}`;
+  } else shareLinkEl.style.display="none";
+
+  loadTrendingSkills();
+}
+
+// Save Resume
+function saveResume(){
+  let resume = {
+    about: document.getElementById("aboutMe").value,
+    sport: document.getElementById("sportSelect").value,
+    position: document.getElementById("positionSelect").value,
+    achievements: document.getElementById("achievements").value,
+    skills: Array.from(skillsListEl.children).map(li=>li.textContent),
+    isPublic: document.getElementById("publicToggle").checked,
+    id: JSON.parse(localStorage.getItem("userResume")||"{}").id || Date.now()
+  };
+  localStorage.setItem("userResume", JSON.stringify(resume));
+
+  if(resume.isPublic){
+    localStorage.setItem(`publicResume-${resume.id}`, JSON.stringify(resume));
+    shareLinkEl.style.display="block";
+    shareLinkEl.innerHTML=`Shareable Link: ${window.location.origin + window.location.pathname}?publicId=${resume.id}`;
+  } else {
+    localStorage.removeItem(`publicResume-${resume.id}`);
+    shareLinkEl.style.display="none";
+  }
+
+  alert("Resume saved!");
+  loadTrendingSkills();
+}
+
+// Skills management
+function addSkill(){
+  const skill = prompt("Enter a skill:");
+  if(!skill) return;
+  const li = document.createElement("li"); li.textContent=skill; skillsListEl.appendChild(li);
+}
+
+// Resume Interaction
+function loadResumeInteraction(resumeId){
+  const data=JSON.parse(localStorage.getItem(`resumeInteraction-${resumeId}`)||'{"likes":0,"comments":[]}');
+  document.getElementById("resumeLikes").innerText=data.likes;
+  document.getElementById("resumeCommentList").innerHTML=data.comments.map(c=>`<li>${c}</li>`).join("");
+}
+function likeResume(){
+  const resumeId = publicId;
+  const data=JSON.parse(localStorage.getItem(`resumeInteraction-${resumeId}`)||'{"likes":0,"comments":[]}');
+  data.likes++; localStorage.setItem(`resumeInteraction-${resumeId}`, JSON.stringify(data));
+  loadResumeInteraction(resumeId);
+}
+function addResumeComment(){
+  const resumeId=publicId;
+  const input=document.getElementById("resumeCommentInput");
+  const text=input.value.trim(); if(!text) return;
+  const data=JSON.parse(localStorage.getItem(`resumeInteraction-${resumeId}`)||'{"likes":0,"comments":[]}');
+  data.comments.push(text); localStorage.setItem(`resumeInteraction-${resumeId}`, JSON.stringify(data));
+  loadResumeInteraction(resumeId); input.value="";
+}
+function shareResume(){
+  alert(`Shareable Link: ${window.location.origin + window.location.pathname}?publicId=${publicId}`);
+}
+
+// Trending Skills
+function loadTrendingSkills(){
+  const container=document.getElementById("trendingSkills");
+  const skillsCount={};
+  for(let key in localStorage){
+    if(key.startsWith("publicResume-")){
+      try{
+        const res=JSON.parse(localStorage.getItem(key));
+        if(res.isPublic && res.skills){ res.skills.forEach(s=>skillsCount[s]=(skillsCount[s]||0)+1); }
+      }catch(e){}
+    }
+  }
+}
+  const sortedSkills=Object.entries(skillsCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  container.innerHTML = sortedSkills.length>0 ? sortedSkills.map(s=>`<p>${s[0])
+  

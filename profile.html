@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>SportsLinked — Profile</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .profile-container {
+      display: flex;
+      gap: 20px;
+      max-width: 1000px;
+      margin: auto;
+      padding: 20px;
+    }
+    .profile-sidebar {
+      flex: 1;
+      text-align: center;
+    }
+    .profile-sidebar .avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      margin: auto;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      color: #fff;
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .profile-sidebar .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .profile-main {
+      flex: 2;
+    }
+    .profile-main h2 {
+      margin-top: 0;
+    }
+    .skills {
+      margin-top: 16px;
+    }
+    .skills ul {
+      list-style: none;
+      padding: 0;
+    }
+    .skills li {
+      background: #eaf7ff;
+      color: #034078;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      margin: 4px;
+    }
+    body.dark .skills li {
+      background: #2a9d8f;
+      color: #fff;
+    }
+    .edit-btns {
+      margin-top: 10px;
+    }
+    .selectors {
+      margin-top: 20px;
+    }
+    select {
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin-top: 6px;
+    }
+    #uploadInput {
+      margin-top: 10px;
+    }
+    .avatar-btns {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">SportsLinked</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="resume.html">Resume</a>
+      <a href="profile.html">Profile</a>
+      <button class="btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="profile-container">
+      <!-- Sidebar with avatar -->
+      <div class="card profile-sidebar">
+        <div class="avatar" id="avatarContainer">AL</div>
+        <h3 id="profileName">Ashley Lee</h3>
+        <p class="muted" id="roleText">Midfielder • Soccer</p>
+        <div class="avatar-btns">
+          <input type="file" id="uploadInput" accept="image/*" onchange="uploadAvatar()">
+          <button class="btn" onclick="resetAvatar()">Reset Avatar</button>
+        </div>
+      </div>
+
+      <!-- Main content -->
+      <div class="card profile-main">
+        <h2>About Me</h2>
+        <p id="aboutText">
+          I’m a passionate soccer player with strong midfield vision and stamina. 
+          Currently training for the regional championships.
+        </p>
+        <div class="edit-btns">
+          <button class="btn" onclick="editAbout()">Edit About Me</button>
+        </div>
+
+        <div class="selectors">
+          <h3>Sport & Position</h3>
+          <label for="sportSelect">Sport:</label><br>
+          <select id="sportSelect" onchange="updateRole()">
+            <option value="Soccer">Soccer</option>
+            <option value="Basketball">Basketball</option>
+            <option value="Tennis">Tennis</option>
+            <option value="Cricket">Cricket</option>
+            <option value="Hockey">Hockey</option>
+          </select><br><br>
+
+          <label for="positionSelect">Position:</label><br>
+          <select id="positionSelect" onchange="updateRole()">
+            <option value="Forward">Forward</option>
+            <option value="Midfielder">Midfielder</option>
+            <option value="Defender">Defender</option>
+            <option value="Goalkeeper">Goalkeeper</option>
+            <option value="Coach">Coach</option>
+          </select>
+        </div>
+
+        <div class="skills">
+          <h3>Skills</h3>
+          <ul id="skillsList">
+            <li>Stamina</li>
+            <li>Passing</li>
+            <li>Vision</li>
+          </ul>
+          <button class="btn" onclick="editSkill()">Add Skill</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    // Load data from localStorage on page load
+    window.onload = () => {
+      if(localStorage.getItem("theme") === "dark") document.body.classList.add("dark");
+
+      // About Me
+      const savedAbout = localStorage.getItem("aboutText");
+      if(savedAbout) document.getElementById("aboutText").innerText = savedAbout;
+
+      // Skills
+      const savedSkills = JSON.parse(localStorage.getItem("skillsList") || "[]");
+      if(savedSkills.length){
+        const list = document.getElementById("skillsList");
+        list.innerHTML="";
+        savedSkills.forEach(s=>{
+          const li=document.createElement("li");
+          li.textContent=s;
+          list.appendChild(li);
+        });
+      }
+
+      // Sport & Position
+      const savedSport = localStorage.getItem("sport");
+      const savedPosition = localStorage.getItem("position");
+      if(savedSport) document.getElementById("sportSelect").value = savedSport;
+      if(savedPosition) document.getElementById("positionSelect").value = savedPosition;
+      updateRole();
+
+      // Avatar
+      const savedAvatar = localStorage.getItem("avatarImg");
+      if(savedAvatar){
+        setAvatar(savedAvatar);
+      }
+    };
+
+    // Edit About Me
+    function editAbout() {
+      const aboutEl = document.getElementById("aboutText");
+      const current = aboutEl.innerText.trim();
+      const updated = prompt("Update your About Me:", current);
+      if (updated && updated.trim() !== "") {
+        aboutEl.innerText = updated.trim();
+        localStorage.setItem("aboutText", updated.trim());
+      }
+    }
+
+    // Add Skill
+    function editSkill(){
+      const skill = prompt("Enter a new skill:");
+      if(!skill) return;
+      const list = document.getElementById("skillsList");
+      const li = document.createElement("li");
+      li.textContent = skill;
+      list.appendChild(li);
+
+      // Save to localStorage
+      const allSkills = Array.from(list.children).map(li=>li.textContent);
+      localStorage.setItem("skillsList", JSON.stringify(allSkills));
+    }
+
+    // Update Role text when sport/position changes
+    function updateRole(){
+      const sport = document.getElementById("sportSelect").value;
+      const pos = document.getElementById("positionSelect").value;
+      document.getElementById("roleText").innerText = pos + " • " + sport;
+      localStorage.setItem("sport", sport);
+      localStorage.setItem("position", pos);
+    }
+
+    // Upload Avatar
+    function uploadAvatar(){
+      const file = document.getElementById("uploadInput").files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e){
+        const imgData = e.target.result;
+        setAvatar(imgData);
+        localStorage.setItem("avatarImg", imgData);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Reset Avatar
+    function resetAvatar(){
+      localStorage.removeItem("avatarImg");
+      const avatar = document.getElementById("avatarContainer");
+      avatar.innerHTML = "AL"; // default initials
+    }
+
+    // Helper: Set avatar
+    function setAvatar(imgData){
+      const avatar = document.getElementById("avatarContainer");
+      avatar.innerHTML = `<img src="${imgData}" alt="Avatar">`;
+    }
+  </script>
+</body>
+</html>
+

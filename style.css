@@ -1,0 +1,186 @@
+/* General Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f0f4f8;
+  color: #333;
+  line-height: 1.6;
+}
+
+/* Header */
+header {
+  background-color: #034078;
+  color: white;
+  padding: 15px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+header h1 {
+  font-size: 1.8rem;
+}
+
+header nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 20px;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+header nav a:hover {
+  color: #ffcc00;
+  transform: scale(1.05);
+}
+
+/* Main Layout */
+main {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 25px;
+  max-width: 1300px;
+  margin: 30px auto;
+  padding: 0 15px;
+}
+
+/* Cards */
+.card {
+  background-color: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 25px rgba(0,0,0,0.15);
+}
+
+.card h2 {
+  margin-bottom: 15px;
+  color: #034078;
+}
+
+/* Buttons */
+button {
+  background-color: #034078;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+button:hover {
+  background-color: #ffcc00;
+  color: #034078;
+  transform: scale(1.05);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Inputs, Selects, Textareas */
+input, select, textarea {
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  transition: 0.3s;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #034078;
+  box-shadow: 0 0 5px rgba(3,64,120,0.3);
+  outline: none;
+}
+
+/* Skills Tags */
+.skills ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 0;
+}
+
+.skills li {
+  background: #eaf7ff;
+  color: #034078;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+/* Feed Cards */
+.feed-card, .resume-card, .news-card, .score-card {
+  margin-bottom: 15px;
+}
+
+.feed-card p, .resume-card p, .news-card p, .score-card p {
+  margin-bottom: 8px;
+}
+
+/* Comments Section */
+.comment-section ul {
+  list-style: none;
+  padding-left: 0;
+  max-height: 150px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+
+.comment-section li {
+  border-bottom: 1px solid #eee;
+  padding: 6px 0;
+  font-size: 0.95rem;
+}
+
+/* Share Links */
+#shareLink {
+  margin-top: 10px;
+  color: #034078;
+  word-break: break-word;
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Footer */
+footer {
+  background-color: #034078;
+  color: white;
+  padding: 15px 30px;
+  text-align: center;
+  margin-top: 40px;
+}
+
+/* Extra Smart Features */
+.trending-skills p {
+  margin: 5px 0;
+  background-color: #ffebcc;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-weight: 500;
+  display: inline-block;
+}

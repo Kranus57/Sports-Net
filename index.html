@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportsLinked — Home</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { font-family: Arial, sans-serif; margin:0; padding:0; }
+header, footer { background:#034078; color:white; padding:10px 20px; }
+nav a { color:white; margin-right:15px; text-decoration:none; }
+main { display:grid; grid-template-columns:1fr 350px; gap:20px; padding:20px; max-width:1300px; margin:auto; }
+section, aside { background:#f4f4f4; padding:15px; border-radius:8px; }
+.card { margin-bottom:15px; padding:10px; border-radius:6px; background:white; }
+.feed-card, .resume-card, .news-card, .score-card { margin-bottom:10px; }
+button, select { margin-top:5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SportsLinked</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="resume.html">My Resume</a>
+    <a href="profile.html">Profile</a>
+  </nav>
+</header>
+
+<main>
+  <!-- Left: Feed, News & Scores -->
+  <section>
+    <!-- Create Post -->
+    <div class="card feed-card">
+      <textarea id="postText" placeholder="Share your update..."></textarea>
+      <button class="btn" onclick="addPost()">Post</button>
+      <div id="postsList"></div>
+    </div>
+
+    <!-- Trending Resumes -->
+    <div class="card">
+      <h2>Trending Resumes</h2>
+      <div id="trendingResumes">Loading...</div>
+    </div>
+
+    <!-- Sports News -->
+    <div class="card">
+      <h2>Sports News</h2>
+      <label for="newsCategory">Category:</label>
+      <select id="newsCategory" onchange="loadSportsNews()">
+        <option value="all">All</option>
+        <option value="football">Football</option>
+        <option value="basketball">Basketball</option>
+        <option value="tennis">Tennis</option>
+        <option value="cricket">Cricket</option>
+        <option value="hockey">Hockey</option>
+      </select>
+      <div id="newsContainer">Loading...</div>
+    </div>
+
+    <!-- Live Scores -->
+    <div class="card">
+      <h2>Live Scores</h2>
+      <label for="scoreCategory">Category:</label>
+      <select id="scoreCategory" onchange="loadLiveScores()">
+        <option value="basketball">Basketball</option>
+        <option value="football">Football</option>
+        <option value="tennis">Tennis</option>
+        <option value="cricket">Cricket</option>
+        <option value="hockey">Hockey</option>
+      </select>
+      <div id="scoreContainer">Loading...</div>
+    </div>
+  </section>
+
+  <!-- Right Sidebar -->
+  <aside>
+    <h2>Trending Skills</h2>
+    <div id="trendingSkills">Loading...</div>
+
+    <h2>Quick Links</h2>
+    <p>Filter news or scores by category and see the latest updates.</p>
+  </aside>
+</main>
+
+<footer>
+  <p>&copy; 2025 SportsLinked. All rights reserved.</p>
+</footer>
+
+<script>
+const NEWS_API_KEY = "YOUR_NEWSAPI_KEY";
+const SPORTS_API_KEY = "YOUR_SPORTSAPI_KEY";
+
+// ------------------- POSTS -------------------
+function addPost(){
+  const text = document.getElementById("postText").value.trim();
+  if(!text) return;
+  const posts = JSON.parse(localStorage.getItem("posts")||"[]");
+  const post = { id:Date.now(), text, likes:0, comments:[] };
+  posts.unshift(post);
+  localStorage.setItem("posts", JSON.stringify(posts));
+  document.getElementById("postText").value="";
+  renderPosts();
+}
+
+function renderPosts(){
+  const container = document.getElementById("postsList");
+  container.innerHTML="";
+  const posts = JSON.parse(localStorage.getItem("posts")||"[]");
+  posts.forEach(post=>{
+    const div=document.createElement("div");
+    div.className="card feed-card";
+    div.innerHTML=`<p>${post.text}</p>
+      <button onclick="likePost(${post.id})">👍 ${post.likes}</button>
+      <button onclick="sharePost(${post.id})">Share</button>
+      <div>
+        <input id="commentInput-${post.id}" placeholder="Write a comment">
+        <button onclick="addComment(${post.id})">Comment</button>
+        <ul id="commentList-${post.id}">${post.comments.map(c=>`<li>${c}</li>`).join("")}</ul>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function likePost(postId){
+  const posts = JSON.parse(localStorage.getItem("posts")||"[]");
+  const post = posts.find(p=>p.id===postId);
+  if(post){ post.likes++; localStorage.setItem("posts", JSON.stringify(posts)); renderPosts(); }
+}
+
+function addComment(postId){
+  const input = document.getElementById(`commentInput-${postId}`);
+  const text = input.value.trim();
+  if(!text) return;
+  const posts = JSON.parse(localStorage.getItem("posts")||"[]");
+  const post = posts.find(p=>p.id===postId);
+  post.comments.push(text);
+  localStorage.setItem("posts", JSON.stringify(posts));
+  renderPosts();
+  input.value="";
+}
+
+function sharePost(postId){
+  alert(`Shareable Link: ${window.location.href}?postId=${postId}`);
+}
+
+// ------------------- TRENDING RESUMES -------------------
+function loadTrendingResumes(){
+  const container=document.getElementById("trendingResumes");
+  container.innerHTML="";
+  const resumes=[];
+  for(let key in localStorage){
+    if(key.startsWith("publicResume-")){
+      try{ const res = JSON.parse(localStorage.getItem(key)); if(res.isPublic) resumes.push(res); }catch(e){}
+    }
+  }
+  // sort by likes
+  resumes.sort((a,b)=>{
+    const aLikes = JSON.parse(localStorage.getItem(`resumeInteraction-${a.id}`)||'{"likes":0}').likes;
+    const bLikes = JSON.parse(localStorage.getItem(`resumeInteraction-${b.id}`)||'{"likes":0}').likes;
+    return bLikes - aLikes;
+  });
+  resumes.slice(0,5).forEach(res=>{
+    const div=document.createElement("div");
+    div.className="resume-card card";
+    const likes = JSON.parse(localStorage.getItem(`resumeInteraction-${res.id}`)||'{"likes":0}').likes;
+    div.innerHTML=`<p><strong>${res.sport}</strong> - ${res.position}</p>
+      <p>Skills: ${(res.skills||[]).join(", ")}</p>
+      <p>Likes: ${likes}</p>
+      <a href="resume.html?publicId=${res.id}">View Resume</a>`;
+    container.appendChild(div);
+  });
+}
+
+// ------------------- TRENDING SKILLS -------------------
+function loadTrendingSkills(){
+  const container = document.getElementById("trendingSkills");
+  const skillsCount={};
+  for(let key in localStorage){
+    if(key.startsWith("publicResume-")){
+      try{
+        const res = JSON.parse(localStorage.getItem(key));
+        if(res.isPublic && res.skills){
+          res.skills.forEach(s=> skillsCount[s]=(skillsCount[s]||0)+1);
+        }
+      }catch(e){}
+    }
+  }
+  const sortedSkills = Object.entries(skillsCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  container.innerHTML = sortedSkills.length>0 ? sortedSkills.map(s=>`<p>${s[0]} (${s[1]} uses)</p>`).join("") : "<p>No skills yet</p>";
+}
+
+// ------------------- SPORTS NEWS -------------------
+async function loadSportsNews(){
+  const container=document.getElementById("newsContainer");
+  const category=document.getElementById("newsCategory").value;
+  container.innerHTML="Loading...";
+  let url=`https://newsapi.org/v2/top-headlines?category=sports&apiKey=${NEWS_API_KEY}&pageSize=5`;
+  if(category!=="all") url+=`&q=${category}`;
+  try{
+    const res=await fetch(url);
+    const data=await res.json();
+    container.innerHTML="";
+    if(!data.articles || data.articles.length===0){ container.innerHTML="<p>No news</p>"; return; }
+    data.articles.forEach(a=>{
+      const div=document.createElement("div");
+      div.className="news-card card";
+      div.innerHTML=`<h3><a href="${a.url}" target="_blank">${a.title}</a></h3><p>${a.description||""}</p>`;
+      container.appendChild(div);
+    });
+  }catch(e){ container.innerHTML="<p>Error loading news</p>"; }
+}
+
+// ------------------- LIVE SCORES -------------------
+async function loadLiveScores(){
+  const container=document.getElementById("scoreContainer");
+  const sport=document.getElementById("scoreCategory").value;
+  container.innerHTML="Loading...";
+  try{
+    const res=await fetch(`https://api.sportsdata.io/v3/${sport}/scores/json/GamesByDate/2025-10-02?key=${SPORTS_API_KEY}`);
+    const games=await res.json();
+    container.innerHTML="";
+    if(!games || games.length===0){ container.innerHTML="<p>No live games</p>"; return; }
+    games.forEach(g=>{
+      const div=document.createElement("div");
+      div.className="score-card card";
+      div.innerHTML=`<strong>${g.HomeTeam} vs ${g.AwayTeam}</strong>
+        <p>Score: ${g.HomeTeamScore} - ${g.AwayTeamScore}</p>
+        <p>Status: ${g.Status}</p>`;
+      container.appendChild(div);
+    });
+  }catch(e){ container.innerHTML="<p>Error loading scores</p>"; }
+}
+
+// ------------------- INIT -------------------
+function init(){
+  renderPosts();
+  loadTrendingResumes();
+  loadTrendingSkills();
+  loadSportsNews();
+  loadLiveScores();
+  setInterval(loadLiveScores,120000); // refresh scores every 2 min
+}
+init();
+</script>
+</body>
+</html>
